@@ -88,10 +88,13 @@
       <rect class="overlay" x="1" y="1" width="374" height="810"/>
 
       <!-- 제목 -->
-      <text class="title" transform="translate(24 79)" filter="url(#title-shadow)">
-        <tspan x="0" y="20">해외 여행 중</tspan>
-        <tspan x="0" y="45">긴급 구조 요청은?</tspan>
-      </text>
+      <!-- 그림자 효과는 바깥 묶음(g)에 건다. 글자에 직접 걸면 효과 영역이 어긋나 글자가 잘려 사라진다 -->
+      <g filter="url(#title-shadow)">
+        <text class="title" transform="translate(24 79)">
+          <tspan x="0" y="20">해외 여행 중</tspan>
+          <tspan x="0" y="45">긴급 구조 요청은?</tspan>
+        </text>
+      </g>
 
       <!-- 지도 자리 바탕 (실제 지도는 아래 #map 이 같은 자리에 겹쳐진다) -->
       <rect x="23" y="151" width="331" height="178" rx="7" fill="#fffddf"/>
@@ -132,8 +135,7 @@
         </a>
       </g>
 
-      <!-- 하단 이미지 자리: 원본 파일이 없어 흰색으로 처리 -->
-      <rect x="137" y="582" width="103" height="73" fill="#fff"/>
+      <!-- 하단 이미지(로고) 자리: 원본 파일이 없어 비워 둠 -->
     </svg>
 
     <!-- [수정 1] 지도 칸은 여기 하나뿐 -->

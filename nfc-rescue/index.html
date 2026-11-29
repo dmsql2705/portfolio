@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <title>해외 여행 중 긴급 구조 요청 | NFC 카드 연결 페이지 (복원판)</title>
+
+  <!-- [수정 3] 지도 라이브러리(Leaflet)를 지도 코드보다 먼저 불러온다 -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Gothic:wght@400;700&family=Nanum+Myeongjo&display=swap">
+
+  <style>
+    :root {
+      /* 배경 사진 원본이 없어 흰색으로 처리. 보라색 막의 진하기는 여기서 조절
+         (원본 0.46 → 흰 배경에서 글씨가 보이도록 0.8로 올림) */
+      --overlay-color: #3e3985;
+      --overlay-opacity: 0.8;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; background: #fff; }
+
+    /* 아이폰 한 화면(375 x 812) 비율을 유지하면서 화면 폭에 맞춰 줄어든다 */
+    .phone {
+      position: relative;
+      width: min(100vw, 375px);
+      aspect-ratio: 375 / 812;
+      margin: 0 auto;
+      overflow: hidden;
+    }
+    /* 바로 아래 SVG(화면 그림)에만 적용. 지도 안의 작은 아이콘까지 커지지 않게 '>' 를 붙인다 */
+    .phone > svg { display: block; width: 100%; height: 100%; }
+
+    .notice {
+      width: min(100vw, 375px);
+      margin: 0 auto;
+      padding: 6px 10px;
+      background: #261d12;
+      color: #fff;
+      font: 11px/1.4 'Nanum Gothic', sans-serif;
+      text-align: center;
+    }
+
+    /* [수정 1·2] 지도 칸은 하나만, SVG 밖(HTML)에 두고 같은 자리에 겹쳐 놓는다.
+       원본 좌표: x 23, y 151, 폭 331, 높이 178 → 375 x 812 기준 퍼센트로 환산 */
+    #map {
+      position: absolute;
+      left: 6.1333%;
+      top: 18.5961%;
+      width: 88.2667%;
+      height: 21.9212%;
+      border-radius: 7px;
+      background: #fffddf;
+      overflow: hidden;
+      isolation: isolate; /* 지도 내부 겹침 순서가 페이지 밖으로 새지 않게 */
+    }
+
+    .title { fill: #fff; font-size: 23px; font-family: 'NanumBarunGothic', 'Nanum Gothic', sans-serif; }
+    .overlay { fill: var(--overlay-color); fill-opacity: var(--overlay-opacity); }
+    /* 버튼 글자: 흰색 굵게, 10px → 11px */
+    .label { fill: #fff; font-size: 11px; font-weight: 700; font-family: 'NanumBarunGothic', 'Nanum Gothic', sans-serif; text-anchor: middle; }
+    .label.link { text-decoration: underline; }
+    /* 버튼 바탕: 배경보다 한 톤 어두운 칸 (겹침 효과 대신 색을 직접 지정) */
+    .btn { fill: #000; fill-opacity: 0.28; }
+    a { cursor: pointer; }
+  </style>
+</head>
+<body>
+
+  <p class="notice">포트폴리오용 복원판입니다. 한인구조단 공식 페이지가 아닙니다.</p>
+
+  <div class="phone">
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 375 812" role="img" aria-label="해외 여행 중 긴급 구조 요청 안내 화면">
+      <defs>
+        <filter id="title-shadow" x="15" y="73" width="235" height="70" filterUnits="userSpaceOnUse">
+          <feOffset dy="3" in="SourceAlpha"/>
+          <feGaussianBlur stdDeviation="3" result="blur"/>
+          <feFlood flood-opacity="0.161"/>
+          <feComposite operator="in" in2="blur"/>
+          <feComposite in="SourceGraphic"/>
+        </filter>
+      </defs>
+
+      <!-- 배경: 원본은 비행기 창문 사진. 파일이 없어 흰색으로 처리 -->
+      <rect width="375" height="812" fill="#fff"/>
+      <!-- 보라색 막 -->
+      <rect class="overlay" x="1" y="1" width="374" height="810"/>
+
+      <!-- 제목 -->
+      <text class="title" transform="translate(24 79)" filter="url(#title-shadow)">
+        <tspan x="0" y="20">해외 여행 중</tspan>
+        <tspan x="0" y="45">긴급 구조 요청은?</tspan>
+      </text>
+
+      <!-- 지도 자리 바탕 (실제 지도는 아래 #map 이 같은 자리에 겹쳐진다) -->
+      <rect x="23" y="151" width="331" height="178" rx="7" fill="#fffddf"/>
+
+      <g class="buttons">
+        <!-- 현재 위치 문구 -->
+        <rect class="btn" x="24" y="351" width="330" height="37" rx="5"/>
+        <text id="current-location-text" class="label" x="189" y="373">현재 당신의 위치는 계산 중입니다...</text>
+
+        <!-- 영사 콜센터 바로 전화 -->
+        <a href="tel:+82-2-3210-0404">
+          <rect class="btn" x="24" y="407" width="162" height="36" rx="5"/>
+          <text class="label" x="105" y="428">영사 콜센터로 전화 바로걸기</text>
+        </a>
+
+        <!-- 해외안전여행 앱 -->
+        <a href="https://www.0404.go.kr/country/application.jsp" target="_blank" rel="noopener">
+          <rect class="btn" x="191" y="407" width="163" height="36" rx="5"/>
+          <text class="label link" x="272.5" y="428">해외안전여행 어플 다운로드</text>
+        </a>
+
+        <!-- 공식 홈페이지 -->
+        <a href="https://save365.kr/HOME" target="_blank" rel="noopener">
+          <rect class="btn" x="24" y="452" width="330" height="37" rx="5"/>
+          <text class="label link" x="189" y="474">공식 홈페이지</text>
+        </a>
+
+        <!-- 한인구조단 바로 전화 -->
+        <a href="tel:02-742-6356">
+          <rect class="btn" x="24" y="496" width="330" height="36" rx="5"/>
+          <text class="label" x="189" y="517">한인구조단으로 연락하기</text>
+        </a>
+
+        <!-- 카카오톡 -->
+        <a href="http://qr.kakao.com/talk/rCOaQPccJcUwrbmU80WkL7uyj8A-" target="_blank" rel="noopener">
+          <rect class="btn" x="24" y="538" width="330" height="37" rx="5"/>
+          <text class="label link" x="189" y="560">카카오톡 연결</text>
+        </a>
+      </g>
+
+      <!-- 하단 이미지 자리: 원본 파일이 없어 흰색으로 처리 -->
+      <rect x="137" y="582" width="103" height="73" fill="#fff"/>
+    </svg>
+
+    <!-- [수정 1] 지도 칸은 여기 하나뿐 -->
+    <div id="map" aria-label="현재 위치 지도"></div>
+  </div>
+
+  <!-- [수정 3] 라이브러리 먼저, 그다음 지도 코드 -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+    var locationText = document.getElementById('current-location-text');
+
+    // 지도 초기화 (위치를 받기 전 기본 화면)
+    var map = L.map('map').setView([0, 0], 2);
+
+    // 오픈스트리트맵 타일
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18,
+      attribution: '&copy; <a href="https://openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+    }).addTo(map);
+
+    // 현재 위치를 받아 지도와 문구에 표시
+    if (navigator.geolocation) {
+      navigator.geolocation.getCurrentPosition(function (position) {
+        var pos = [position.coords.latitude, position.coords.longitude];
+        map.setView(pos, 14);
+        L.marker(pos).addTo(map).bindPopup('현재 위치').openPopup();
+
+        // [수정 4] ${ } 를 쓰는 문장은 백틱(`)으로 감싼다
+        locationText.textContent =
+          `현재 당신의 위치는 위도 ${pos[0].toFixed(5)}, 경도 ${pos[1].toFixed(5)} 입니다.`;
+      }, function () {
+        locationText.textContent = '현재 위치를 가져오는데 실패했습니다.';
+      }, { enableHighAccuracy: true, timeout: 10000 });
+    } else {
+      locationText.textContent = '브라우저가 위치 정보를 지원하지 않습니다.';
+    }
+  </script>
+</body>
+</html>
